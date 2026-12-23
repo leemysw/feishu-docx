@@ -9,6 +9,7 @@
 # =====================================================
 
 import json
+import re
 from html import escape
 from typing import Any
 
@@ -72,6 +73,11 @@ def render_table_html(grid_data, row_count: int, col_count: int) -> str:
     return "\n".join(html)
 
 
+def _escape_markdown_cell(content: str) -> str:
+    """转义单元格分隔符，并将不同平台的换行符转换为表内换行。"""
+    return re.sub(r"\r\n?|\n", "<br>", content.replace("|", "\\|"))
+
+
 def render_table_markdown(grid_data, row_count: int, col_count: int) -> str:
     """渲染 Markdown 表格"""
     md_lines = []
@@ -80,8 +86,7 @@ def render_table_markdown(grid_data, row_count: int, col_count: int) -> str:
         for c in range(col_count):
             if grid_data[r][c]:
                 content = grid_data[r][c][0]
-                content = content.replace("|", "\\|").replace("\n", "<br>")
-                row_strs.append(content)
+                row_strs.append(_escape_markdown_cell(content))
             else:
                 row_strs.append(" ")
         md_lines.append("| " + " | ".join(row_strs) + " |")
@@ -104,7 +109,7 @@ def convert_to_markdown(values: list) -> str:
     normalized_values = []
     for row in values:
         str_row = [
-            _format_cell_value(cell, markdown=True).replace("\n", "<br>").replace("|", "\\|")
+            _escape_markdown_cell(_format_cell_value(cell, markdown=True))
             for cell in row
         ]
         str_row.extend([""] * (max_cols - len(str_row)))
